@@ -1,7 +1,19 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { VentasService } from './ventas.service';
 import { CreateVentaDto } from './dto/create-venta.dto';
+import { AnularVentaDto } from './dto/anular-venta.dto';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 
 @ApiTags('ventas')
@@ -27,7 +39,15 @@ export class VentasController {
   }
 
   @Patch(':id/anular')
-  anular(@Param('id') id: string, @Req() req: { user: Usuario }) {
-    return this.ventasService.anular(+id, req.user.id);
+  anular(
+    @Param('id') id: string,
+    @Body() anularVentaDto: AnularVentaDto,
+    @Req() req: { user: Usuario },
+  ) {
+    // Solo un administrador puede anular ventas (el cajero no)
+    if (req.user.rol?.nombre !== 'ADMIN') {
+      throw new ForbiddenException('Solo un administrador puede anular ventas');
+    }
+    return this.ventasService.anular(+id, req.user.id, anularVentaDto.motivo);
   }
 }

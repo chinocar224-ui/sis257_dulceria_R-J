@@ -143,7 +143,7 @@ export class VentasService {
     return venta;
   }
 
-  async anular(id: number, idUsuario: number): Promise<Venta> {
+  async anular(id: number, idUsuario: number, motivo: string): Promise<Venta> {
     await this.dataSource.transaction(async (manager) => {
       const venta = await manager.findOne(Venta, {
         where: { id },
@@ -162,7 +162,7 @@ export class VentasService {
             idVenta: venta.id,
             tipo: 'ENTRADA',
             cantidad: detalle.cantidad,
-            motivo: `Anulación de venta #${venta.id}`,
+            motivo: `Anulación de venta #${venta.id}: ${motivo}`,
           }),
         );
       }

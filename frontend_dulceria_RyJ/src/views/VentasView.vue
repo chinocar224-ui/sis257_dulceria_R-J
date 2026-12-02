@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import http from '@/plugins/axios'
-import { Button, Dialog, InputGroup, InputGroupAddon, InputText, Select, Tag } from 'primevue'
+import { Button, Dialog, InputGroup, InputGroupAddon, InputText, Select, Tag, Textarea } from 'primevue'
 import { useAuthStore } from '@/stores'
 import type { Venta } from '@/models/venta'
 
@@ -14,6 +14,7 @@ const ventaDetalle = ref<Venta | null>(null)
 const mostrarDetalle = ref(false)
 const ventaAnular = ref<Venta | null>(null)
 const mostrarConfirmAnular = ref(false)
+const motivoAnulacion = ref('')
 
 const estados = [
   { label: 'Todas', value: 'TODAS' },
@@ -58,17 +59,18 @@ async function verDetalle(venta: Venta) {
 
 function confirmarAnular(venta: Venta) {
   ventaAnular.value = venta
+  motivoAnulacion.value = ''
   mostrarConfirmAnular.value = true
 }
 
 async function anular() {
   try {
-    await http.patch(`ventas/${ventaAnular.value?.id}/anular`)
+    await http.patch(`ventas/${ventaAnular.value?.id}/anular`, { motivo: motivoAnulacion.value })
     mostrarConfirmAnular.value = false
     await obtenerLista()
   } catch (e) {
     const mensaje = isAxiosError(e) ? e.response?.data?.message : undefined
-    alert(mensaje || 'No se pudo anular la venta')
+    alert(Array.isArray(mensaje) ? mensaje.join('\n') : mensaje || 'No se pudo anular la venta')
   }
 }
 
@@ -228,14 +230,35 @@ onMounted(() => {
       <b>Bs. {{ ventaAnular?.total.toFixed(2) }}</b>?
     </p>
     <p class="text-muted small">Los productos volverán al stock.</p>
+    <label for="motivo" class="fw-semibold mb-1">
+      Motivo de la anulación <span class="obligatorio">*</span>
+    </label>
+    <Textarea
+      id="motivo"
+      v-model="motivoAnulacion"
+      rows="2"
+      maxlength="100"
+      class="w-full mb-1"
+      placeholder="Ej: El cliente devolvió los productos"
+    />
+    <small class="text-muted d-block mb-3">Mínimo 5 caracteres</small>
     <div class="flex justify-content-end gap-2">
       <Button label="Cancelar" severity="secondary" @click="mostrarConfirmAnular = false" />
-      <Button label="Anular" icon="pi pi-ban" severity="danger" @click="anular" />
+      <Button
+        label="Anular"
+        icon="pi pi-ban"
+        severity="danger"
+        :disabled="motivoAnulacion.trim().length < 5"
+        @click="anular"
+      />
     </div>
   </Dialog>
 </template>
 
 <style scoped>
+.obligatorio {
+  color: #e74c3c;
+}
 .resumen {
   border-left: 5px solid var(--acento);
 }
