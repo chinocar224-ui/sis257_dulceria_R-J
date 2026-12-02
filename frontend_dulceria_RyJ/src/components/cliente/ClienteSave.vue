@@ -41,12 +41,14 @@ async function handleSave() {
       telefono: cliente.value.telefono || undefined,
       email: cliente.value.email || undefined,
     }
+    // Se guarda la respuesta para devolver el cliente creado al punto de venta
+    let guardado: Cliente
     if (props.modoEdicion) {
-      await http.patch(`${ENDPOINT}/${cliente.value.id}`, body)
+      guardado = await http.patch(`${ENDPOINT}/${cliente.value.id}`, body).then((res) => res.data)
     } else {
-      await http.post(ENDPOINT, body)
+      guardado = await http.post(ENDPOINT, body).then((res) => res.data)
     }
-    emit('guardar')
+    emit('guardar', guardado)
     cliente.value = {} as Cliente
     dialogVisible.value = false
   } catch (error: any) {
@@ -62,7 +64,7 @@ async function handleSave() {
     style="width: 32rem"
   >
     <div class="flex align-items-center gap-3 mb-3">
-      <label for="ciNit" class="font-semibold w-4">CI/NIT</label>
+      <label for="ciNit" class="font-semibold w-4">CI/NIT <span class="obligatorio">*</span></label>
       <InputText
         id="ciNit"
         v-model="cliente.ciNit"
@@ -72,11 +74,11 @@ async function handleSave() {
       />
     </div>
     <div class="flex align-items-center gap-3 mb-3">
-      <label for="nombres" class="font-semibold w-4">Nombres</label>
+      <label for="nombres" class="font-semibold w-4">Nombres <span class="obligatorio">*</span></label>
       <InputText id="nombres" v-model="cliente.nombres" class="flex-auto" autocomplete="off" />
     </div>
     <div class="flex align-items-center gap-3 mb-3">
-      <label for="apellidos" class="font-semibold w-4">Apellidos</label>
+      <label for="apellidos" class="font-semibold w-4">Apellidos <span class="obligatorio">*</span></label>
       <InputText id="apellidos" v-model="cliente.apellidos" class="flex-auto" autocomplete="off" />
     </div>
     <div class="flex align-items-center gap-3 mb-3">
@@ -89,7 +91,7 @@ async function handleSave() {
         placeholder="Opcional"
       />
     </div>
-    <div class="flex align-items-center gap-3 mb-4">
+    <div class="flex align-items-center gap-3 mb-3">
       <label for="email" class="font-semibold w-4">Email</label>
       <InputText
         id="email"
@@ -100,6 +102,7 @@ async function handleSave() {
         placeholder="Opcional"
       />
     </div>
+    <p class="small text-muted mb-4"><span class="obligatorio">*</span> Campos obligatorios</p>
     <div class="flex justify-content-end gap-2">
       <Button
         type="button"
@@ -112,3 +115,9 @@ async function handleSave() {
     </div>
   </Dialog>
 </template>
+
+<style scoped>
+.obligatorio {
+  color: #e74c3c;
+}
+</style>

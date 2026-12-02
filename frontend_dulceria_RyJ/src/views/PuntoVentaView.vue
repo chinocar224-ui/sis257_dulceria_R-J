@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import http from '@/plugins/axios'
 import {
+  AutoComplete,
   Button,
   Dialog,
   InputGroup,
@@ -23,10 +24,11 @@ interface ItemCarrito {
 }
 
 const productos = ref<Producto[]>([])
-const clientes = ref<Cliente[]>([])
 const busqueda = ref('')
 const carrito = ref<ItemCarrito[]>([])
-const idCliente = ref<number | null>(null)
+const clienteSeleccionado = ref<Cliente | null>(null)
+const sugerenciasClientes = ref<Cliente[]>([])
+const idCliente = computed(() => clienteSeleccionado.value?.id ?? null)
 const metodo = ref('EFECTIVO')
 const montoRecibido = ref<number | null>(null)
 const referencia = ref('')
@@ -49,19 +51,25 @@ async function obtenerProductos() {
   productos.value = await http.get('productos/vigentes').then((res) => res.data)
 }
 
-async function obtenerClientes() {
-  clientes.value = await http.get('clientes').then((res) => res.data)
-  if (!idCliente.value) seleccionarClienteGenerico()
+// Ya no se traen todos los clientes: se buscan en el backend mientras se escribe
+async function buscarClientes(event: { query: string }) {
+  const respuesta = await http
+    .get('clientes/buscar', { params: { search: event.query, limit: 10 } })
+    .then((res) => res.data)
+  sugerenciasClientes.value = respuesta.data
 }
 
-function seleccionarClienteGenerico() {
-  const generico = clientes.value.find((c) => c.ciNit === '0')
-  idCliente.value = generico?.id ?? null
+function etiquetaCliente(c: Cliente) {
+  return `${c.nombres} ${c.apellidos} (${c.ciNit})`
 }
 
-const opcionesClientes = computed(() =>
-  clientes.value.map((c) => ({ id: c.id, etiqueta: `${c.nombres} ${c.apellidos} (${c.ciNit})` })),
-)
+// Por defecto se selecciona el cliente genérico "Sin Nombre" (CI/NIT 0)
+async function seleccionarClienteGenerico() {
+  const respuesta = await http
+    .get('clientes/buscar', { params: { search: 'Sin Nombre', limit: 5 } })
+    .then((res) => res.data)
+  clienteSeleccionado.value = respuesta.data.find((c: Cliente) => c.ciNit === '0') ?? null
+}
 
 const productosFiltrados = computed(() => {
   const texto = busqueda.value.toLowerCase()
@@ -145,10 +153,8 @@ function limpiar() {
 }
 
 // ---------- Cliente nuevo desde el punto de venta ----------
-async function clienteGuardado() {
-  await obtenerClientes()
-  const ultimo = [...clientes.value].sort((a, b) => b.id - a.id)[0]
-  if (ultimo) idCliente.value = ultimo.id
+function clienteGuardado(nuevo: Cliente) {
+  clienteSeleccionado.value = nuevo
 }
 
 function formatearFecha(fecha?: string) {
@@ -161,7 +167,7 @@ function imprimir() {
 
 onMounted(() => {
   obtenerProductos()
-  obtenerClientes()
+  seleccionarClienteGenerico()
 })
 </script>
 
@@ -209,16 +215,18 @@ onMounted(() => {
       <div class="card shadow-sm carrito">
         <div class="card-body">
           <!-- Cliente -->
-          <label class="fw-semibold mb-1">Cliente</label>
+          <label class="fw-semibold mb-1">Cliente <span class="obligatorio">*</span></label>
           <div class="d-flex gap-2 mb-3">
-            <Select
-              v-model="idCliente"
-              :options="opcionesClientes"
-              optionLabel="etiqueta"
-              optionValue="id"
-              placeholder="Seleccione un cliente"
+            <AutoComplete
+              v-model="clienteSeleccionado"
+              :suggestions="sugerenciasClientes"
+              :optionLabel="etiquetaCliente"
+              placeholder="Buscar por CI/NIT o nombre"
               class="flex-auto"
-              filter
+              inputClass="w-full"
+              forceSelection
+              dropdown
+              @complete="buscarClientes"
             />
             <Button
               icon="pi pi-user-plus"
@@ -237,6 +245,13 @@ onMounted(() => {
             <div class="flex-grow-1">
               <div class="fw-semibold">{{ item.producto.nombre }}</div>
               <small class="text-muted">Bs. {{ item.producto.precio.toFixed(2) }} c/u</small>
+              <!-- Stock del producto seleccionado -->
+              <div>
+                <small :class="item.cantidad >= item.producto.stock ? 'text-danger' : 'text-muted'">
+                  Stock: {{ item.producto.stock }}
+                  <span v-if="item.cantidad >= item.producto.stock">(máximo alcanzado)</span>
+                </small>
+              </div>
             </div>
             <InputNumber
               v-model="item.cantidad"
@@ -258,7 +273,7 @@ onMounted(() => {
           </div>
 
           <!-- Pago -->
-          <label class="fw-semibold mb-1">Método de pago</label>
+          <label class="fw-semibold mb-1">Método de pago <span class="obligatorio">*</span></label>
           <Select
             v-model="metodo"
             :options="metodos"
@@ -268,7 +283,7 @@ onMounted(() => {
           />
 
           <template v-if="metodo === 'EFECTIVO'">
-            <label class="fw-semibold mb-1">Monto recibido</label>
+            <label class="fw-semibold mb-1">Monto recibido <span class="obligatorio">*</span></label>
             <InputNumber
               v-model="montoRecibido"
               mode="decimal"
@@ -292,6 +307,7 @@ onMounted(() => {
             <InputText v-model="referencia" class="w-full mb-3" placeholder="Opcional" />
           </template>
 
+          <p class="small text-muted mb-2"><span class="obligatorio">*</span> Campos obligatorios</p>
           <Button
             label="Confirmar venta"
             icon="pi pi-check"
@@ -390,7 +406,7 @@ onMounted(() => {
 }
 .tarjeta-producto:hover {
   transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(214, 51, 132, 0.25);
+  box-shadow: 0 4px 12px rgba(var(--acento-rgb), 0.3);
 }
 .tarjeta-producto.agotado {
   opacity: 0.45;
@@ -405,8 +421,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fce7f3;
-  color: #d63384;
+  background: #1a1a1a;
+  color: var(--acento);
   font-size: 2rem;
 }
 .nombre {
@@ -414,11 +430,11 @@ onMounted(() => {
   line-height: 1.2;
 }
 .precio {
-  color: #d63384;
+  color: var(--acento);
   font-weight: bold;
 }
 .carrito {
-  border-top: 5px solid #d63384;
+  border-top: 5px solid var(--acento);
   position: sticky;
   top: 80px;
 }
@@ -427,7 +443,7 @@ onMounted(() => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0;
-  border-bottom: 1px dashed #eee;
+  border-bottom: 1px dashed #333;
 }
 .subtotal {
   width: 80px;
@@ -438,11 +454,15 @@ onMounted(() => {
   width: 3rem;
 }
 .total {
-  color: #d63384;
+  color: var(--acento);
 }
 .boton-vender {
-  background: #d63384;
-  border-color: #d63384;
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #111;
+}
+.obligatorio {
+  color: #e74c3c;
 }
 </style>
 
