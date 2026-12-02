@@ -45,7 +45,8 @@ const redondear = (valor: number) => Math.round(valor * 100) / 100
 
 // ---------- Carga de datos ----------
 async function obtenerProductos() {
-  productos.value = await http.get('productos').then((res) => res.data)
+  // Solo productos vigentes: el backend no trae los vencidos
+  productos.value = await http.get('productos/vigentes').then((res) => res.data)
 }
 
 async function obtenerClientes() {

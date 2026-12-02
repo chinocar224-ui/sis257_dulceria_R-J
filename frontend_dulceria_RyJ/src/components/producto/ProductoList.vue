@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import http from '@/plugins/axios'
 import { Button, Dialog, InputGroup, InputGroupAddon, InputText, Tag } from 'primevue'
 import type { Producto } from '@/models/producto'
+import { isAxiosError } from 'axios'
 
 const ENDPOINT = 'productos'
 const STOCK_MINIMO = 10
@@ -48,9 +49,16 @@ function mostrarEliminarConfirm(producto: Producto) {
 }
 
 async function eliminar() {
-  await http.delete(`${ENDPOINT}/${productoDelete.value?.id}`)
-  await obtenerLista()
-  mostrarConfirmDialog.value = false
+  try {
+    await http.delete(`${ENDPOINT}/${productoDelete.value?.id}`)
+    await obtenerLista()
+  } catch (e) {
+    // Ej: "No se puede eliminar ...: tiene 3 venta(s) registrada(s)"
+    const mensaje = isAxiosError(e) ? e.response?.data?.message : undefined
+    alert(mensaje || 'No se pudo eliminar el producto')
+  } finally {
+    mostrarConfirmDialog.value = false
+  }
 }
 
 onMounted(() => {

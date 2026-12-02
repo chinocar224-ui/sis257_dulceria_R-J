@@ -21,7 +21,12 @@ export class ProductosController {
   findAll() {
     return this.productosService.findAll();
   }
-
+    // Debe ir ANTES de @Get(':id'); si no, Nest toma "vigentes" como si fuera un id
+  @Get('vigentes')
+  findVigentes() {
+    return this.productosService.findVigentes();
+  }
+  
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.productosService.findOne(+id);

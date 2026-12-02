@@ -10,6 +10,11 @@ import { Producto } from '../productos/entities/producto.entity';
 import { MovimientoInventario } from '../movimientos-inventario/entities/movimiento-inventario.entity';
 
 const redondear = (valor: number) => Math.round(valor * 100) / 100;
+// Fecha de hoy en formato AAAA-MM-DD (hora local, no UTC)
+const hoy = () => {
+  const h = new Date();
+  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+};
 
 @Injectable()
 export class VentasService {
@@ -39,9 +44,16 @@ export class VentasService {
           lock: { mode: 'pessimistic_write' },
         });
         if (!producto) throw new NotFoundException(`El producto con id ${idProducto} no existe`);
-        if (producto.stock < cantidad) {
+                if (producto.stock < cantidad) {
           throw new BadRequestException(
             `Stock insuficiente de "${producto.nombre}". Disponible: ${producto.stock}`,
+          );
+        }
+
+        // No se pueden vender productos vencidos
+        if (producto.fechaVencimiento && producto.fechaVencimiento.slice(0, 10) < hoy()) {
+          throw new BadRequestException(
+            `El producto "${producto.nombre}" está vencido (${producto.fechaVencimiento}) y no se puede vender`,
           );
         }
 

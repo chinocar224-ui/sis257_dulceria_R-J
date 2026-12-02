@@ -1,24 +1,37 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { CreateProductoDto } from './dto/create-producto.dto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { Producto } from './entities/producto.entity';
+import { DetalleVenta } from '../ventas/entities/detalle-venta.entity';
+import { MovimientoInventario } from '../movimientos-inventario/entities/movimiento-inventario.entity';
 
 @Injectable()
 export class ProductosService {
   constructor(@InjectRepository(Producto) private productosRepository: Repository<Producto>) {}
-    // La fecha de vencimiento no puede ser anterior a hoy
+
+    // Fecha de hoy en formato AAAA-MM-DD (hora local, no UTC)
+  private hoy(): string {
+    const h = new Date();
+    return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+  }
+
+  // La fecha de vencimiento no puede ser anterior a hoy
   private validarVencimiento(fecha?: string) {
     if (!fecha) return;
-    const h = new Date();
-    const hoy = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
-    if (fecha.slice(0, 10) < hoy) {
+    if (fecha.slice(0, 10) < this.hoy()) {
       throw new BadRequestException('La fecha de vencimiento no puede ser una fecha pasada');
     }
   }
-    async create(createProductoDto: CreateProductoDto): Promise<Producto> {
+
+  async create(createProductoDto: CreateProductoDto): Promise<Producto> {
     this.validarVencimiento(createProductoDto.fechaVencimiento);
-    const existe = await this.productosRepository.findOneBy({ codigo: createProductoDto.codigo });  
+    const existe = await this.productosRepository.findOneBy({ codigo: createProductoDto.codigo });
     if (existe) throw new ConflictException('Ya existe un producto con ese código');
 
     const producto = new Producto();
@@ -29,6 +42,17 @@ export class ProductosService {
 
   async findAll(): Promise<Producto[]> {
     return this.productosRepository.find({
+      relations: { categoria: true, proveedor: true },
+      order: { nombre: 'ASC' },
+    });
+  }
+    // Productos que se pueden vender: sin fecha de vencimiento o que vencen hoy o después
+  async findVigentes(): Promise<Producto[]> {
+    return this.productosRepository.find({
+      where: [
+        { fechaVencimiento: IsNull() },
+        { fechaVencimiento: MoreThanOrEqual(this.hoy()) },
+      ],
       relations: { categoria: true, proveedor: true },
       order: { nombre: 'ASC' },
     });
@@ -58,6 +82,27 @@ export class ProductosService {
 
   async remove(id: number): Promise<Producto> {
     const producto = await this.findOne(id);
+
+    // No se puede eliminar un producto que ya tiene ventas registradas
+    const ventas = await this.productosRepository.manager.count(DetalleVenta, {
+      where: { idProducto: id },
+    });
+    if (ventas > 0) {
+      throw new ConflictException(
+        `No se puede eliminar "${producto.nombre}": tiene ${ventas} venta(s) registrada(s)`,
+      );
+    }
+
+    // Tampoco si tiene compras o movimientos de inventario (entradas/salidas)
+    const movimientos = await this.productosRepository.manager.count(MovimientoInventario, {
+      where: { idProducto: id },
+    });
+    if (movimientos > 0) {
+      throw new ConflictException(
+        `No se puede eliminar "${producto.nombre}": tiene ${movimientos} movimiento(s) de inventario registrado(s)`,
+      );
+    }
+
     return this.productosRepository.softRemove(producto);
   }
 }
