@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import { CreateClienteDto } from './dto/create-cliente.dto';
 import { UpdateClienteDto } from './dto/update-cliente.dto';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { Cliente } from './entities/cliente.entity';
 
 @Injectable()
@@ -24,7 +25,35 @@ export class ClientesService {
       order: { apellidos: 'ASC', nombres: 'ASC' },
     });
   }
+  // Búsqueda paginada: el punto de venta ya no trae todos los clientes
+  async buscar(query: PaginationQueryDto) {
+    const { page = 1, limit = 10, search } = query;
+    const skip = (page - 1) * limit;
 
+    const qb = this.clientesRepository.createQueryBuilder('clientes');
+
+    if (search && search.trim() !== '') {
+      const texto = `%${search.trim()}%`;
+      qb.andWhere(
+        new Brackets((subQb) => {
+          subQb
+            .where('clientes.ciNit ILIKE :texto', { texto })
+            .orWhere('clientes.nombres ILIKE :texto', { texto })
+            .orWhere('clientes.apellidos ILIKE :texto', { texto })
+            .orWhere("CONCAT(clientes.nombres, ' ', clientes.apellidos) ILIKE :texto", { texto });
+        }),
+      );
+    }
+
+    const [data, total] = await qb
+      .orderBy('clientes.apellidos', 'ASC')
+      .addOrderBy('clientes.nombres', 'ASC')
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
   async findOne(id: number): Promise<Cliente> {
     const cliente = await this.clientesRepository.findOne({
       where: { id },
