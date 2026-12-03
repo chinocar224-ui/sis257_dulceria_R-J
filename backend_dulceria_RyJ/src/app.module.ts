@@ -16,8 +16,10 @@ import { VentasModule } from './ventas/ventas.module';
 import { PromocionesModule } from './promociones/promociones.module';
 
 // En local (localhost) no se usa SSL; en la nube (Render) la conexión a la BD exige SSL
+// En local (localhost) no se usa SSL; en la nube (Render) la conexión a la BD exige SSL.
+// DB_SSL=false lo desactiva a mano (docker-compose: la BD es otro contenedor sin SSL).
 const isLocal = process.env.DB_HOST === 'localhost' || process.env.DB_HOST === '127.0.0.1';
-
+const usarSsl = process.env.DB_SSL ? process.env.DB_SSL === 'true' : !isLocal;
 
 @Module({
   imports: [
@@ -32,8 +34,7 @@ const isLocal = process.env.DB_HOST === 'localhost' || process.env.DB_HOST === '
       entities: [__dirname + '*/**/*.entity{.ts,.js}'],
       synchronize: true,
       autoLoadEntities: true,
-      ssl: isLocal ? false : { rejectUnauthorized: false },
-    }),
+      ssl: usarSsl ? { rejectUnauthorized: false } : false,    }),
     RolesModule,
     UsuariosModule,
     ClientesModule,

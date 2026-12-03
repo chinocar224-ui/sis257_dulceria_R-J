@@ -1,0 +1,72 @@
+# Levanta todo el sistema con Docker: base de datos + backend + frontend
+#   docker compose up -d --build
+# Frontend: http://localhost:85   ·   API/Swagger: http://localhost:3000/api
+services:
+  db-dulceria:
+    image: postgres:17-alpine
+    container_name: db-dulceria
+    restart: always
+    ports:
+      - "5435:5432"
+    networks:
+      - net-dulceria
+    environment:
+      POSTGRES_DB: sis257_dulceria_rj
+      POSTGRES_USER: usr_dulceria_rj
+      POSTGRES_PASSWORD: "123456"
+    volumes:
+      - pgdata-dulceria:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usr_dulceria_rj -d sis257_dulceria_rj"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend-dulceria:
+    depends_on:
+      db-dulceria:
+        condition: service_healthy
+    image: be-dulceria
+    container_name: api-dulceria
+    restart: unless-stopped
+    build:
+      context: ./backend_dulceria_RyJ
+    ports:
+      - "3000:3000"
+    networks:
+      - net-dulceria
+    environment:
+      PORT: 3000
+      DB_HOST: db-dulceria
+      DB_PORT: 5432
+      DB_USERNAME: usr_dulceria_rj
+      DB_PASSWORD: "123456"
+      DB_NAME: sis257_dulceria_rj
+      DB_SSL: "false"
+      JWT_TOKEN: S1S257_dulc3r1a_RyJ
+      JWT_TOKEN_EXPIRATION: 8h
+      TZ: America/La_Paz
+
+  frontend-dulceria:
+    depends_on:
+      - backend-dulceria
+    image: fe-dulceria
+    container_name: app-dulceria
+    restart: unless-stopped
+    build:
+      context: ./frontend_dulceria_RyJ
+      args:
+        # El navegador llama al backend publicado en el puerto 3000 de esta máquina
+        VITE_BASE_URL_ENDPOINT: http://localhost:3000/api/v1/
+    ports:
+      - "85:85"
+    networks:
+      - net-dulceria
+
+volumes:
+  pgdata-dulceria:
+
+networks:
+  net-dulceria:
+    name: net-dulceria
+    driver: bridge

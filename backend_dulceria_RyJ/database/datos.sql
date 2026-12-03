@@ -323,6 +323,35 @@ WHERE NOT EXISTS (
      AND p.id_producto = (SELECT id FROM productos WHERE codigo = v.codigo LIMIT 1)
 );
 
+-- ---------------------------------------------------------------------
+-- IMÁGENES DE LOS PRODUCTOS (links de internet)
+-- ---------------------------------------------------------------------
+UPDATE productos SET imagen = 'https://tse4.mm.bing.net/th/id/OIF.CoAdeffHRzIGYrkmnpvdiQ?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'ALF-001';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.HZ5Ale8-KC9UAvj9YrOxYgHaHa?r=0&w=736&h=736&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'BOM-001';
+UPDATE productos SET imagen = 'https://gruporamos.vtexassets.com/arquivos/ids/162602/1-und-7702993027745.jpg?v=639096342350400000' WHERE codigo = 'CAR-001';
+UPDATE productos SET imagen = 'https://tse1.mm.bing.net/th/id/OIP.dnCRlzpayS0yTzHLwc58KAHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'CAR-002';
+UPDATE productos SET imagen = 'https://dccompanysa.com/wp-content/uploads/2021/10/Chicle-Menta.png' WHERE codigo = 'CHI-001';
+UPDATE productos SET imagen = 'https://fsa.bo/productos/26860-01.jpg' WHERE codigo = 'CHOC-001';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.TFdFNe6lsW6zNAQNsDEpagHaGU?r=0&w=500&h=427&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'CHOC-002';
+UPDATE productos SET imagen = 'https://www.supermercadonacional.com.br/upload/service/5127521_1.jpg' WHERE codigo = 'CHOC-003';
+UPDATE productos SET imagen = 'https://tse4.mm.bing.net/th/id/OIP.6rJjoShKMtisLkJE2cr21wHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'CHOC-004';
+UPDATE productos SET imagen = 'https://coopidrogas.vtexassets.com/arquivos/ids/36771827/bon-bon-bum-fresa-24-und.jpg?v=638412843310200000' WHERE codigo = 'CHU-001';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.qD_RKg7lvVTIBYZ5klPLuwHaFR?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'CHU-002';
+UPDATE productos SET imagen = 'https://tse4.mm.bing.net/th/id/OIP.2QEytLFuTKh_DHQTYeR4OQHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'DUL-001';
+UPDATE productos SET imagen = 'https://i1.wp.com/decoraciondetortasweb.com/wp-content/uploads/2021/07/galletas-rellenas-de-chocolate.jpg?w=599&ssl=1' WHERE codigo = 'GAL-001';
+UPDATE productos SET imagen = 'https://i5.walmartimages.com.mx/mg/gm/3pp/asr/ec7b5750-3481-42d8-855e-b26bcb091b0f.f97ce1ce97fa6fa5e37d8b24ca54f255.jpeg?odnHeight=2000&odnWidth=2000&odnBg=ffffff' WHERE codigo = 'GAL-002';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.WpUQaXVj1Hf0rowNWleHLgHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'GOM-001';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.BdIP6mSCJhWTbs5OydsrYgHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'GOM-002';
+UPDATE productos SET imagen = 'https://tse2.mm.bing.net/th/id/OIP.Fmg0a1WEEK50U4wROgy28QHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'GOM-003';
+UPDATE productos SET imagen = 'https://walmartcr.vtexassets.com/arquivos/ids/469743/Marshmallows-Crismelos-Colores-150gr-2-87429.jpg?v=638337697149270000' WHERE codigo = 'MAL-001';
+UPDATE productos SET imagen = 'https://tse2.mm.bing.net/th/id/OIP.AdOr4G9aD4PNEh1LHWNxjwHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'MEN-001';
+UPDATE productos SET imagen = 'https://i.pinimg.com/736x/5c/53/b2/5c53b2e564b9f09ecd5f444c1d158fe0.jpg' WHERE codigo = 'REG-001';
+UPDATE productos SET imagen = 'https://tse1.mm.bing.net/th/id/OIP.vphmRKWU7zcKqCOcqh9PFgAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'SNA-001';
+UPDATE productos SET imagen = 'https://tse4.mm.bing.net/th/id/OIP.rxZVh5m6BRBya6BpZwU_sQHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'TRA-001';
+UPDATE productos SET imagen = 'https://tse3.mm.bing.net/th/id/OIP.bLm5c5wdB3kY_DdzyZt4bwHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'TRA-002';
+UPDATE productos SET imagen = 'https://tse1.mm.bing.net/th/id/OIP.PZwzrGJJWi2LhOQnSX_aygHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'TUR-001';
+UPDATE productos SET imagen = 'https://tse4.mm.bing.net/th/id/OIP.ZMjxAXrj7uu64cnoZBDPdQHaDf?r=0&rs=1&pid=ImgDetMain&o=7&rm=3' WHERE codigo = 'WAF-001';
+
 COMMIT;
 
 -- ---------------------------------------------------------------------
