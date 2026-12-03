@@ -88,7 +88,7 @@ function etiquetaCliente(c: Cliente) {
 // Por defecto se selecciona el cliente genérico "Sin Nombre" (CI/NIT 0)
 async function seleccionarClienteGenerico() {
   const respuesta = await http
-    .get('clientes/buscar', { params: { search: ' * ', limit: 5 } })
+    .get('clientes/buscar', { params: { search: ' Sin Nombre ', limit: 5 } })
     .then((res) => res.data)
   clienteSeleccionado.value = respuesta.data.find((c: Cliente) => c.ciNit === '0') ?? null
 }
