@@ -1,0 +1,8 @@
+Dockerfile
+.dockerignore
+.gitignore
+.git
+.env
+node_modules
+npm-debug.log
+dist
