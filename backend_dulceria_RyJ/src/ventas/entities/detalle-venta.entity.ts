@@ -33,6 +33,15 @@ export class DetalleVenta {
   })
   precioUnitario: number;
 
+    // Descuento por promoción en esta línea (Bs.)
+  @Column('decimal', {
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: { to: (valor: number) => valor, from: (valor: string) => Number(valor) },
+  })
+  descuento: number;
+  
   @Column('decimal', {
     precision: 10,
     scale: 2,

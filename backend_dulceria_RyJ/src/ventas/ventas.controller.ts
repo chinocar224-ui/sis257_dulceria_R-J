@@ -25,7 +25,7 @@ export class VentasController {
 
   @Post()
   create(@Body() createVentaDto: CreateVentaDto, @Req() req: { user: Usuario }) {
-    return this.ventasService.create(createVentaDto, req.user.id);
+    return this.ventasService.create(createVentaDto, req.user.id, req.user.rol?.nombre);
   }
 
   @Get()

@@ -13,6 +13,7 @@ import { ProveedoresModule } from './proveedores/proveedores.module';
 import { AuthModule } from './auth/auth.module';
 import { MovimientosInventarioModule } from './movimientos-inventario/movimientos-inventario.module';
 import { VentasModule } from './ventas/ventas.module';
+import { PromocionesModule } from './promociones/promociones.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { VentasModule } from './ventas/ventas.module';
     AuthModule,
     MovimientosInventarioModule,
     VentasModule,
+    PromocionesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

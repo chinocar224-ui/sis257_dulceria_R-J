@@ -34,6 +34,15 @@ export class Venta {
     transformer: { to: (valor: number) => valor, from: (valor: string) => Number(valor) },
   })
   total: number;
+  
+    // Descuento manual a toda la venta (solo ADMIN)
+  @Column('decimal', {
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: { to: (valor: number) => valor, from: (valor: string) => Number(valor) },
+  })
+  descuento: number;
 
   @Column('varchar', { length: 15, default: 'PAGADA' })
   estado: string;

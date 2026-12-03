@@ -1,6 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsDefined, IsInt, ValidateNested } from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsDefined,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { DetalleVentaDto } from './detalle-venta.dto';
 import { PagoDto } from './pago.dto';
 
@@ -23,4 +33,11 @@ export class CreateVentaDto {
   @ValidateNested({ each: true })
   @Type(() => PagoDto)
   readonly pagos: PagoDto[];
+
+  @ApiPropertyOptional({ example: 0, description: 'Descuento manual en Bs. (solo ADMIN)' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'El descuento debe ser un número con máximo 2 decimales' })
+  @Min(0, { message: 'El descuento no puede ser negativo' })
+  @Max(1000, { message: 'El descuento no puede ser mayor a Bs. 1.000' })
+  readonly descuento?: number;
 }
