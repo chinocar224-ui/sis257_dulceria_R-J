@@ -192,6 +192,7 @@ onMounted(() => {
             <th>Producto</th>
             <th class="text-center">Cant.</th>
             <th class="text-end">P. Unit.</th>
+            <th class="text-end">Desc.</th>
             <th class="text-end">Subtotal</th>
           </tr>
         </thead>
@@ -200,10 +201,15 @@ onMounted(() => {
             <td>{{ d.producto?.nombre }}</td>
             <td class="text-center">{{ d.cantidad }}</td>
             <td class="text-end">{{ d.precioUnitario.toFixed(2) }}</td>
+            <td class="text-end">{{ d.descuento > 0 ? '-' + d.descuento.toFixed(2) : '' }}</td>
             <td class="text-end">{{ d.subtotal.toFixed(2) }}</td>
           </tr>
         </tbody>
       </table>
+
+      <div v-if="ventaDetalle.descuento > 0" class="d-flex justify-content-between">
+        <span>Descuento adicional</span><span>- Bs. {{ ventaDetalle.descuento.toFixed(2) }}</span>
+      </div>
 
       <div class="d-flex justify-content-between fw-bold fs-5">
         <span>TOTAL</span><span>Bs. {{ ventaDetalle.total.toFixed(2) }}</span>

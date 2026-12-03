@@ -32,6 +32,12 @@ const router = createRouter({
       meta: { roles: ['ADMIN'] },
     },
     {
+      path: '/promociones',
+      name: 'promociones',
+      component: () => import('../views/PromocionesView.vue'),
+      meta: { roles: ['ADMIN'] },
+    },
+    {
       path: '/inventario',
       name: 'inventario',
       component: () => import('../views/InventarioView.vue'),

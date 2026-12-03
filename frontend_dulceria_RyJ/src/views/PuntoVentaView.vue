@@ -17,13 +17,18 @@ import ClienteSave from '@/components/cliente/ClienteSave.vue'
 import type { Producto } from '@/models/producto'
 import type { Cliente } from '@/models/cliente'
 import type { Venta } from '@/models/venta'
+import type { Promocion } from '@/models/promocion'
+import { useAuthStore } from '@/stores'
 
 interface ItemCarrito {
   producto: Producto
   cantidad: number
 }
 
+const authStore = useAuthStore()
 const productos = ref<Producto[]>([])
+const promociones = ref<Promocion[]>([])
+const descuentoManual = ref<number | null>(null)
 const busqueda = ref('')
 const carrito = ref<ItemCarrito[]>([])
 const clienteSeleccionado = ref<Cliente | null>(null)
@@ -51,6 +56,23 @@ async function obtenerProductos() {
   productos.value = await http.get('productos/vigentes').then((res) => res.data)
 }
 
+// Promociones vigentes hoy (se aplican solas en la venta)
+async function obtenerPromociones() {
+  promociones.value = await http.get('promociones/vigentes').then((res) => res.data)
+}
+
+// Promoción del producto (si tiene, la de mayor porcentaje)
+function promocionDe(idProducto: number) {
+  return promociones.value
+    .filter((p) => p.idProducto === idProducto)
+    .sort((a, b) => b.porcentaje - a.porcentaje)[0]
+}
+
+function precioFinal(producto: Producto) {
+  const promo = promocionDe(producto.id)
+  return promo ? redondear((producto.precio * (100 - promo.porcentaje)) / 100) : producto.precio
+}
+
 // Ya no se traen todos los clientes: se buscan en el backend mientras se escribe
 async function buscarClientes(event: { query: string }) {
   const respuesta = await http
@@ -66,19 +88,27 @@ function etiquetaCliente(c: Cliente) {
 // Por defecto se selecciona el cliente genérico "Sin Nombre" (CI/NIT 0)
 async function seleccionarClienteGenerico() {
   const respuesta = await http
-    .get('clientes/buscar', { params: { search: 'Sin Nombre', limit: 5 } })
+    .get('clientes/buscar', { params: { search: ' * ', limit: 5 } })
     .then((res) => res.data)
   clienteSeleccionado.value = respuesta.data.find((c: Cliente) => c.ciNit === '0') ?? null
 }
 
+// Primero los productos con promoción vigente (mayor % primero), luego el resto por nombre
 const productosFiltrados = computed(() => {
   const texto = busqueda.value.toLowerCase()
-  return productos.value.filter(
-    (p) =>
-      p.nombre.toLowerCase().includes(texto) ||
-      p.codigo.toLowerCase().includes(texto) ||
-      (p.categoria?.nombre ?? '').toLowerCase().includes(texto),
-  )
+  return productos.value
+    .filter(
+      (p) =>
+        p.nombre.toLowerCase().includes(texto) ||
+        p.codigo.toLowerCase().includes(texto) ||
+        (p.categoria?.nombre ?? '').toLowerCase().includes(texto),
+    )
+    .sort((a, b) => {
+      const pa = promocionDe(a.id)?.porcentaje ?? 0
+      const pb = promocionDe(b.id)?.porcentaje ?? 0
+      if (pa !== pb) return pb - pa
+      return a.nombre.localeCompare(b.nombre)
+    })
 })
 
 // ---------- Carrito ----------
@@ -100,8 +130,25 @@ function quitar(index: number) {
 }
 
 // ---------- Totales y pago ----------
-const total = computed(() =>
+// Mismo cálculo que el backend: descuento por línea = bruto x % / 100
+function descuentoLinea(item: ItemCarrito) {
+  const promo = promocionDe(item.producto.id)
+  const bruto = redondear(item.producto.precio * item.cantidad)
+  return promo ? redondear((bruto * promo.porcentaje) / 100) : 0
+}
+
+function subtotalLinea(item: ItemCarrito) {
+  return redondear(item.producto.precio * item.cantidad - descuentoLinea(item))
+}
+
+const subtotalBruto = computed(() =>
   redondear(carrito.value.reduce((suma, i) => suma + i.producto.precio * i.cantidad, 0)),
+)
+const descuentoPromociones = computed(() =>
+  redondear(carrito.value.reduce((suma, i) => suma + descuentoLinea(i), 0)),
+)
+const total = computed(() =>
+  redondear(subtotalBruto.value - descuentoPromociones.value - (descuentoManual.value ?? 0)),
 )
 
 const cambio = computed(() =>
@@ -114,6 +161,7 @@ const puedeVender = computed(
   () =>
     carrito.value.length > 0 &&
     !!idCliente.value &&
+    total.value > 0 &&
     (metodo.value !== 'EFECTIVO' || (montoRecibido.value ?? 0) >= total.value),
 )
 
@@ -131,11 +179,13 @@ async function confirmarVenta() {
           referencia: referencia.value || undefined,
         },
       ],
+      descuento: descuentoManual.value || undefined,
     }
     ventaRealizada.value = await http.post('ventas', body).then((res) => res.data)
     mostrarComprobante.value = true
     limpiar()
     obtenerProductos()
+    obtenerPromociones()
   } catch (e) {
     const mensaje = isAxiosError(e) ? e.response?.data?.message : undefined
     alert(Array.isArray(mensaje) ? mensaje.join('\n') : mensaje || 'No se pudo registrar la venta')
@@ -148,6 +198,7 @@ function limpiar() {
   carrito.value = []
   montoRecibido.value = null
   referencia.value = ''
+  descuentoManual.value = null
   metodo.value = 'EFECTIVO'
   seleccionarClienteGenerico()
 }
@@ -167,6 +218,7 @@ function imprimir() {
 
 onMounted(() => {
   obtenerProductos()
+  obtenerPromociones()
   seleccionarClienteGenerico()
 })
 </script>
@@ -189,13 +241,21 @@ onMounted(() => {
             :class="{ agotado: producto.stock - cantidadEnCarrito(producto.id) <= 0 }"
             @click="agregar(producto)"
           >
+            <span v-if="promocionDe(producto.id)" class="badge-promo">
+              -{{ promocionDe(producto.id)?.porcentaje }}%
+            </span>
             <img v-if="producto.imagen" :src="producto.imagen" class="card-img-top" alt="producto" />
             <div v-else class="sin-imagen"><i class="bi bi-image"></i></div>
             <div class="card-body p-2">
               <div class="small text-muted">{{ producto.categoria?.nombre }}</div>
               <div class="fw-semibold nombre">{{ producto.nombre }}</div>
               <div class="d-flex justify-content-between align-items-center mt-1">
-                <span class="precio">Bs. {{ producto.precio.toFixed(2) }}</span>
+                <span class="precio">
+                  <s v-if="promocionDe(producto.id)" class="text-muted small fw-normal">
+                    {{ producto.precio.toFixed(2) }}
+                  </s>
+                  Bs. {{ precioFinal(producto).toFixed(2) }}
+                </span>
                 <Tag
                   :value="`Stock: ${producto.stock - cantidadEnCarrito(producto.id)}`"
                   :severity="producto.stock - cantidadEnCarrito(producto.id) <= 0 ? 'danger' : 'success'"
@@ -245,6 +305,14 @@ onMounted(() => {
             <div class="flex-grow-1">
               <div class="fw-semibold">{{ item.producto.nombre }}</div>
               <small class="text-muted">Bs. {{ item.producto.precio.toFixed(2) }} c/u</small>
+              <!-- Promoción aplicada a este producto -->
+              <div v-if="promocionDe(item.producto.id)">
+                <small class="text-success">
+                  <i class="pi pi-tag"></i> {{ promocionDe(item.producto.id)?.nombre }}
+                  (-{{ promocionDe(item.producto.id)?.porcentaje }}%): ahorra Bs.
+                  {{ descuentoLinea(item).toFixed(2) }}
+                </small>
+              </div>
               <!-- Stock del producto seleccionado -->
               <div>
                 <small :class="item.cantidad >= item.producto.stock ? 'text-danger' : 'text-muted'">
@@ -262,12 +330,44 @@ onMounted(() => {
               inputClass="text-center input-cantidad"
               size="small"
             />
-            <div class="subtotal">Bs. {{ (item.producto.precio * item.cantidad).toFixed(2) }}</div>
+            <div class="subtotal">
+              <s v-if="descuentoLinea(item) > 0" class="d-block text-muted small fw-normal">
+                Bs. {{ (item.producto.precio * item.cantidad).toFixed(2) }}
+              </s>
+              Bs. {{ subtotalLinea(item).toFixed(2) }}
+            </div>
             <Button icon="pi pi-trash" text severity="danger" size="small" @click="quitar(index)" />
           </div>
 
           <hr />
-          <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="d-flex justify-content-between">
+            <span>Subtotal</span><span>Bs. {{ subtotalBruto.toFixed(2) }}</span>
+          </div>
+          <div v-if="descuentoPromociones > 0" class="d-flex justify-content-between text-success">
+            <span>Descuento por promociones</span>
+            <span>- Bs. {{ descuentoPromociones.toFixed(2) }}</span>
+          </div>
+          <!-- Descuento manual: solo ADMIN -->
+          <div v-if="authStore.esAdmin" class="d-flex justify-content-between align-items-center my-2">
+            <label for="descuentoManual">Descuento </label>
+            <InputNumber
+              v-model="descuentoManual"
+              inputId="descuentoManual"
+              mode="decimal"
+              :minFractionDigits="2"
+              :maxFractionDigits="2"
+              :min="0"
+              :max="1000"
+              prefix="Bs. "
+              placeholder="Bs. 0.00"
+              size="small"
+              inputClass="text-end input-descuento"
+            />
+          </div>
+          <small v-if="total <= 0 && carrito.length > 0" class="text-danger d-block text-end">
+            El descuento debe ser menor al subtotal
+          </small>
+          <div class="d-flex justify-content-between align-items-center mb-3 mt-2">
             <span class="fs-5 fw-bold">TOTAL</span>
             <span class="fs-4 fw-bold total">Bs. {{ total.toFixed(2) }}</span>
           </div>
@@ -363,6 +463,7 @@ onMounted(() => {
             <th>Producto</th>
             <th class="text-center">Cant.</th>
             <th class="text-end">P. Unit.</th>
+            <th class="text-end">Desc.</th>
             <th class="text-end">Subtotal</th>
           </tr>
         </thead>
@@ -371,10 +472,15 @@ onMounted(() => {
             <td>{{ d.producto?.nombre }}</td>
             <td class="text-center">{{ d.cantidad }}</td>
             <td class="text-end">{{ d.precioUnitario.toFixed(2) }}</td>
+            <td class="text-end">{{ d.descuento > 0 ? '-' + d.descuento.toFixed(2) : '' }}</td>
             <td class="text-end">{{ d.subtotal.toFixed(2) }}</td>
           </tr>
         </tbody>
       </table>
+
+      <div v-if="ventaRealizada.descuento > 0" class="d-flex justify-content-between">
+        <span>Descuento adicional</span><span>- Bs. {{ ventaRealizada.descuento.toFixed(2) }}</span>
+      </div>
 
       <div class="d-flex justify-content-between fw-bold fs-5">
         <span>TOTAL</span><span>Bs. {{ ventaRealizada.total.toFixed(2) }}</span>
@@ -463,6 +569,21 @@ onMounted(() => {
 }
 .obligatorio {
   color: #e74c3c;
+}
+.badge-promo {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  background: #e74c3c;
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+:deep(.input-descuento) {
+  width: 8rem;
 }
 </style>
 

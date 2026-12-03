@@ -7,6 +7,7 @@ export interface DetalleVenta {
   idProducto: number
   cantidad: number
   precioUnitario: number
+  descuento: number
   subtotal: number
   producto?: Producto
 }
@@ -23,6 +24,7 @@ export interface Venta {
   idCliente: number
   idUsuario: number
   fecha: string
+  descuento: number
   total: number
   estado: string
   cliente?: Cliente

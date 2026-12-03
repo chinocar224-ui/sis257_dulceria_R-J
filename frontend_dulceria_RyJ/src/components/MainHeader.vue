@@ -43,6 +43,7 @@ const esInicio = computed(() => route.path === '/')
                 <template v-if="authStore.esAdmin">
                   <RouterLink to="/categorias" class="dropdown-item">Categorías</RouterLink>
                   <RouterLink to="/proveedores" class="dropdown-item">Proveedores</RouterLink>
+                  <RouterLink to="/promociones" class="dropdown-item">Promociones</RouterLink>
                   <RouterLink to="/inventario" class="dropdown-item">Inventario</RouterLink>
                 </template>
               </div>

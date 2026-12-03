@@ -52,7 +52,15 @@ export class PromocionesService {
     }
   }
 
+    // La fecha de inicio no puede ser una fecha pasada
+  private validarInicio(fechaInicio: string) {
+    if (fechaInicio.slice(0, 10) < hoy()) {
+      throw new BadRequestException('La fecha de inicio no puede ser una fecha pasada');
+    }
+  }
+
   async create(createPromocionDto: CreatePromocionDto): Promise<Promocion> {
+    this.validarInicio(createPromocionDto.fechaInicio);
     await this.validar(createPromocionDto);
     const promocion = this.promocionesRepository.create(createPromocionDto);
     const nueva = await this.promocionesRepository.save(promocion);
@@ -89,6 +97,10 @@ export class PromocionesService {
 
   async update(id: number, updatePromocionDto: UpdatePromocionDto): Promise<Promocion> {
     const actual = await this.findOne(id);
+    // Solo se valida si se cambia la fecha (una promoción que ya empezó se puede seguir editando)
+    if (updatePromocionDto.fechaInicio && updatePromocionDto.fechaInicio !== actual.fechaInicio) {
+      this.validarInicio(updatePromocionDto.fechaInicio);
+    }
     await this.validar({ ...actual, ...updatePromocionDto }, id);
     await this.promocionesRepository.update(id, updatePromocionDto);
     return this.findOne(id);
