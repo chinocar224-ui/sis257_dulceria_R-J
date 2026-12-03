@@ -15,6 +15,10 @@ import { MovimientosInventarioModule } from './movimientos-inventario/movimiento
 import { VentasModule } from './ventas/ventas.module';
 import { PromocionesModule } from './promociones/promociones.module';
 
+// En local (localhost) no se usa SSL; en la nube (Render) la conexión a la BD exige SSL
+const isLocal = process.env.DB_HOST === 'localhost' || process.env.DB_HOST === '127.0.0.1';
+
+
 @Module({
   imports: [
     ConfigModule.forRoot(),
@@ -28,6 +32,7 @@ import { PromocionesModule } from './promociones/promociones.module';
       entities: [__dirname + '*/**/*.entity{.ts,.js}'],
       synchronize: true,
       autoLoadEntities: true,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
     }),
     RolesModule,
     UsuariosModule,
