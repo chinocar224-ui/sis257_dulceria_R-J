@@ -20,7 +20,8 @@ async function bootstrap() {
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, documentFactory);
 
-  await app.listen(process.env.PORT ?? 3000);
+  // 0.0.0.0 = escuchar en todas las interfaces IPv4 (lo que exige Render y Docker)
+  await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
   console.log(`App corriendo en ${await app.getUrl()}`);
 }
 bootstrap();
